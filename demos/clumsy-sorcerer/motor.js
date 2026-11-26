@@ -1,0 +1,295 @@
+/**
+ * MOTOR DE AVENTURA CONVERSACIONAL RETRO (v1.0)
+ * ---------------------------------------------
+ * Conecta historia.js con index.html y efectos.js.
+ * Incluye efecto máquina de escribir (typewriter) con salto rápido al presionar Enter o clic.
+ */
+
+class AventuraEngine {
+    constructor(historia) {
+        this.historia = historia;
+        this.variables = { ...historia.variablesIniciales };
+        this.escenaActualId = historia.escenaInicial;
+        this.fx = typeof EfectosManager !== "undefined" ? new EfectosManager() : null;
+
+        this.elTitle = document.getElementById("game-title");
+        this.elCounter = document.getElementById("scene-counter");
+        this.elImage = document.getElementById("scene-image");
+        this.elFallback = document.getElementById("image-fallback");
+        this.elFallbackFilename = document.getElementById("fallback-filename");
+        this.elLog = document.getElementById("story-log");
+        this.elInput = document.getElementById("player-input");
+        this.elSendBtn = document.getElementById("send-btn");
+        this.elChoices = document.getElementById("choice-bar");
+
+        this.escribiendo = false;
+        this.skipTyping = false;
+
+        this.init();
+    }
+
+    aplicarTemaVisual() {
+        const temasValidos = ["medieval", "scifi", "terror", "cyberpunk", "piratas", "noir", "romance"];
+        const temaElegido = temasValidos.includes(this.historia.tema)
+            ? this.historia.tema
+            : "medieval";
+
+        document.body.className = `tema-${temaElegido}`;
+    }
+
+    init() {
+        this.aplicarTemaVisual();
+        this.elTitle.textContent = this.historia.titulo;
+
+        this.elImage.onerror = () => {
+            this.elImage.style.display = "none";
+            this.elFallback.classList.remove("hidden");
+        };
+
+        this.elImage.onload = () => {
+            this.elFallback.classList.add("hidden");
+            this.elImage.style.display = "block";
+        };
+
+        // Si el jugador hace clic en la consola mientras se escribe, completa el texto al instante
+        this.elLog.addEventListener("click", () => {
+            if (this.escribiendo) this.skipTyping = true;
+        });
+
+        this.elSendBtn.addEventListener("click", () => this.procesarEntrada());
+        this.elInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                this.procesarEntrada();
+            }
+        });
+
+        this.cargarEscena(this.escenaActualId);
+    }
+
+    interpolarTexto(texto) {
+        return texto.replace(/\{(\w+)\}/g, (match, key) => {
+            return this.variables[key] !== undefined ? this.variables[key] : match;
+        });
+    }
+
+    normalizarTexto(texto) {
+        return texto
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^\w\s]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    coincidePalabra(inputNormalizado, claveRaw) {
+        const claveInterpolada = this.interpolarTexto(claveRaw);
+        const claveNorm = this.normalizarTexto(claveInterpolada);
+        if (!claveNorm) return false;
+
+        const tokensClave = claveNorm.split(" ").filter(
+            w => w.length > 2 && !["una", "uno", "unos", "unas", "los", "las", "del", "con", "por"].includes(w)
+        );
+
+        const regexCompleta = new RegExp(`(^|\\s)${claveNorm}(\\s|$)`);
+        if (regexCompleta.test(inputNormalizado)) return true;
+
+        if (claveRaw.includes("{") && tokensClave.length > 0) {
+            return tokensClave.some(token => {
+                const regexToken = new RegExp(`(^|\\s)${token}(\\s|$)`);
+                return regexToken.test(inputNormalizado);
+            });
+        }
+
+        return false;
+    }
+
+    agregarMensajeInstantaneo(texto, clase = "msg-narrator") {
+        const p = document.createElement("p");
+        p.className = clase;
+        p.textContent = this.interpolarTexto(texto);
+        this.elLog.appendChild(p);
+        this.elLog.scrollTop = this.elLog.scrollHeight;
+    }
+
+    async escribirParrafoAnimado(texto, clase = "msg-narrator") {
+        const textoFinal = this.interpolarTexto(texto);
+        const p = document.createElement("p");
+        p.className = clase;
+        this.elLog.appendChild(p);
+
+        const velocidad = this.historia.velocidadTexto ?? 16; // ms por letra (0 = instantáneo)
+        if (velocidad <= 0 || this.skipTyping) {
+            p.textContent = textoFinal;
+            this.elLog.scrollTop = this.elLog.scrollHeight;
+            return;
+        }
+
+        for (let i = 0; i < textoFinal.length; i++) {
+            if (this.skipTyping) {
+                p.textContent = textoFinal;
+                break;
+            }
+            p.textContent += textoFinal[i];
+            if (i % 3 === 0 && this.fx) {
+                this.fx.reproducirSonido("blip");
+            }
+            this.elLog.scrollTop = this.elLog.scrollHeight;
+            await new Promise(r => setTimeout(r, velocidad));
+        }
+    }
+
+    renderOpciones(escena) {
+        if (!this.elChoices) return;
+        this.elChoices.innerHTML = "";
+
+        const agregar = (texto, valor, clase = "") => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "choice-btn " + clase;
+            b.textContent = this.interpolarTexto(texto);
+            b.addEventListener("click", () => this.enviarTexto(valor));
+            this.elChoices.appendChild(b);
+        };
+
+        if (escena.tipo === "decision" && escena.opciones) {
+            for (const op of escena.opciones) {
+                const etiqueta = op.etiqueta || (op.claves && op.claves[0]) || "...";
+                agregar(etiqueta, this.interpolarTexto(etiqueta));
+            }
+        } else if (escena.tipo === "final") {
+            agregar("Volver a empezar", "reiniciar", "choice-restart");
+        }
+        this.elChoices.classList.toggle("hidden", this.elChoices.children.length === 0);
+    }
+
+    enviarTexto(texto) {
+        if (this.escribiendo) {
+            this.skipTyping = true;
+            return;
+        }
+        this.elInput.value = texto;
+        this.procesarEntrada();
+    }
+
+    async cargarEscena(escenaId) {
+        const escena = this.historia.escenas[escenaId];
+        if (!escena) return;
+
+        if (this.elChoices) {
+            this.elChoices.innerHTML = "";
+            this.elChoices.classList.add("hidden");
+        }
+
+        this.escenaActualId = escenaId;
+        this.elCounter.textContent = escena.etiqueta || escenaId.toUpperCase();
+
+        // 1. Cargar imagen y animación continua
+        if (escena.imagen) {
+            this.elFallbackFilename.textContent = `Archivo esperado: ${escena.imagen}`;
+            this.elImage.src = escena.imagen;
+        }
+
+        if (this.fx) {
+            this.fx.aplicarAnimacionImagen(escena.animacionImagen || "respirar");
+            if (escena.efectoVisual) this.fx.dispararEfectoVisual(escena.efectoVisual);
+            if (escena.efectoSonido) this.fx.reproducirSonido(escena.efectoSonido);
+        }
+
+        // 2. Escribir párrafos con efecto máquina de escribir
+        this.escribiendo = true;
+        this.skipTyping = false;
+
+        for (let i = 0; i < escena.texto.length; i++) {
+            const clase = i === escena.texto.length - 1 && escena.tipo !== "final"
+                ? "msg-highlight"
+                : "msg-narrator";
+            await this.escribirParrafoAnimado(escena.texto[i], clase);
+        }
+
+        this.escribiendo = false;
+        this.skipTyping = false;
+
+        if (escena.tipo === "final") {
+            this.elInput.placeholder = "Escribí 'reiniciar' para jugar de nuevo...";
+            this.agregarMensajeInstantaneo("Escribí 'reiniciar' si querés volver a empezar con otras decisiones.", "msg-system");
+        } else {
+            this.elInput.placeholder = escena.placeholder || "Escribí tu acción...";
+        }
+
+        this.renderOpciones(escena);
+        this.elInput.value = "";
+        this.elInput.focus();
+    }
+
+    procesarEntrada() {
+        // Si todavía se está tipeando la escena, Enter completa el texto inmediatamente
+        if (this.escribiendo) {
+            this.skipTyping = true;
+            return;
+        }
+
+        const rawInput = this.elInput.value.trim();
+        if (!rawInput) return;
+
+        if (this.fx) this.fx.initAudio();
+
+        this.agregarMensajeInstantaneo(`> ${rawInput}`, "msg-user");
+        this.elInput.value = "";
+
+        const escena = this.historia.escenas[this.escenaActualId];
+        const inputNormalizado = this.normalizarTexto(rawInput);
+
+        if (inputNormalizado === "reiniciar" || inputNormalizado === "reset") {
+            this.variables = { ...this.historia.variablesIniciales };
+            this.elLog.innerHTML = "";
+            if (this.fx) this.fx.reproducirSonido("avanzar");
+            this.cargarEscena(this.historia.escenaInicial);
+            return;
+        }
+
+        if (escena.tipo === "variable") {
+            this.variables[escena.guardarEn] = rawInput;
+            if (this.fx) this.fx.reproducirSonido("avanzar");
+            this.cargarEscena(escena.siguiente);
+            return;
+        }
+
+        if (escena.tipo === "decision") {
+            for (const opcion of escena.opciones) {
+                const coincide = opcion.claves.some(clave =>
+                    this.coincidePalabra(inputNormalizado, clave)
+                );
+                if (coincide) {
+                    // Efectos opcionales propios de la decisión elegida
+                    if (this.fx) {
+                        if (opcion.efectoVisual) this.fx.dispararEfectoVisual(opcion.efectoVisual);
+                        if (opcion.efectoSonido) this.fx.reproducirSonido(opcion.efectoSonido);
+                        else if (!opcion.siguiente) this.fx.reproducirSonido("avanzar");
+                    }
+                    if (opcion.mensaje) {
+                        this.agregarMensajeInstantaneo(opcion.mensaje, "msg-system");
+                    }
+                    if (opcion.siguiente) {
+                        this.cargarEscena(opcion.siguiente);
+                    }
+                    return;
+                }
+            }
+            if (this.fx) this.fx.reproducirSonido("error");
+            this.agregarMensajeInstantaneo(escena.fallback || "No entendí esa acción. Probá con otras palabras.", "msg-system");
+            return;
+        }
+
+        if (escena.tipo === "final") {
+            if (this.fx) this.fx.reproducirSonido("error");
+            this.agregarMensajeInstantaneo("La historia ya terminó. Escribí 'reiniciar' para jugar otra vez.", "msg-system");
+        }
+    }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    if (typeof HISTORIA_ACTUAL !== "undefined") {
+        window.juego = new AventuraEngine(HISTORIA_ACTUAL);
+    }
+});

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura Conversacional Retro</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="tema-medieval">
+    <div id="game-shell" class="crt-container">
+        <header class="game-header">
+            <span id="game-title">CARGANDO...</span>
+            <div class="header-controls">
+                <span id="scene-counter">ESCENA 1</span>
+                <button id="mute-btn" type="button" title="Activar/Silenciar sonido">🔊</button>
+            </div>
+        </header>
+
+        <main class="game-screen">
+            <div id="viewport" class="viewport-frame">
+                <img id="scene-image" src="" alt="Escena actual" />
+                <div id="image-fallback" class="image-placeholder hidden">
+                    <span id="fallback-label">[ IMAGEN NO CARGADA ]</span>
+                    <small id="fallback-filename"></small>
+                </div>
+                <div id="flash-overlay" class="flash-overlay"></div>
+                <div id="fx-layer" class="fx-layer"></div>
+            </div>
+
+            <div id="story-log" class="console-output" aria-live="polite"></div>
+        </main>
+
+        <div id="choice-bar" class="choice-bar hidden"></div>
+
+        <footer class="console-input-bar">
+            <span class="prompt-symbol">&gt;</span>
+            <input 
+                type="text" 
+                id="player-input" 
+                placeholder="Escribí tu respuesta o acción y presioná Enter..." 
+                autocomplete="off" 
+                autofocus
+            />
+            <button id="send-btn" type="button">ENVIAR</button>
+        </footer>
+    </div>
+
+    <!-- Módulos completamente desacoplados -->
+    <script src="efectos.js"></script>
+    <script src="historia.js"></script>
+    <script src="motor.js"></script>
+</body>
+</html>
