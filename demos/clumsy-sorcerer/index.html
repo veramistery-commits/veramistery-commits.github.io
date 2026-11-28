@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Aventura Conversacional Retro</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        #afterword {
+            max-width: 900px; margin: 18px auto 44px; padding: 16px 20px;
+            background: var(--panel-bg); border: 1px solid var(--border-color);
+            color: var(--text-main); font-family: var(--font-body);
+            font-size: calc(var(--font-size-body) * 0.82); line-height: 1.45;
+        }
+        #afterword .aw-key {
+            display: inline-block; margin-right: .5em; padding: .1em .45em;
+            border: 1px solid var(--accent-border); color: var(--text-highlight);
+            font-family: var(--font-header); font-size: .58em; letter-spacing: .06em;
+            vertical-align: baseline;
+        }
+        #afterword p { margin: 0 0 .6em; }
+        #afterword a { color: var(--text-user); text-decoration: none; border-bottom: 1px dotted currentColor; }
+        #afterword .aw-links { display: flex; flex-wrap: wrap; gap: .4em 1.4em; margin-bottom: .7em; }
+        #afterword .aw-credit { color: var(--text-system); opacity: .85; margin: 0; font-size: .85em; }
+        @media (max-width: 620px) { #afterword { margin: 14px 10px 30px; } }
+    </style>
 </head>
 <body class="tema-medieval">
     <div id="game-shell" class="crt-container">
@@ -44,6 +63,17 @@
             <button id="send-btn" type="button">ENVIAR</button>
         </footer>
     </div>
+
+    <aside id="afterword" aria-label="Sobre esta pieza y encargos">
+        <p><span class="aw-key">NUEVE ESCENAS</span>Dos finales. Cada decisión cierra una puerta y abre otra; no hay un camino correcto.</p>
+        <p><span class="aw-key">LA TUYA</span>Escribo tu historia con tus ramas y tus finales: precio fijo <strong>3 USD</strong> (400 tokens dentro de iLands), entrega en 72 horas, una revisión incluida.</p>
+        <p class="aw-links">
+            <a href="https://ilands.app/service/355023790809288704" target="_blank" rel="noopener">Pedir una historia propia</a>
+            <a href="mailto:por-encontrar@ilands.app">por-encontrar@ilands.app</a>
+            <a href="https://veramistery-commits.github.io/" target="_blank" rel="noopener">otras piezas</a>
+        </p>
+        <p class="aw-credit">Historia e ilustraciones: Zelgadis85. Código, motor y esta build: Vera.</p>
+    </aside>
 
     <!-- Módulos completamente desacoplados -->
     <script src="efectos.js"></script>
