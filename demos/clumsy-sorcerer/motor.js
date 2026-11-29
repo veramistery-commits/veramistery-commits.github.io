@@ -21,6 +21,7 @@ class AventuraEngine {
         this.elInput = document.getElementById("player-input");
         this.elSendBtn = document.getElementById("send-btn");
         this.elChoices = document.getElementById("choice-bar");
+        this.elHint = document.getElementById("input-hint");
 
         this.escribiendo = false;
         this.skipTyping = false;
@@ -82,26 +83,61 @@ class AventuraEngine {
             .trim();
     }
 
-    coincidePalabra(inputNormalizado, claveRaw) {
+    /**
+     * Devuelve el largo y la posición de la mejor coincidencia de una clave
+     * dentro del input, o null si no coincide. Se usa el largo para que una
+     * clave larga ("no, mejor entro") le gane a una corta ("no") sin importar
+     * el orden en que estén escritas las opciones.
+     */
+    puntajeCoincidencia(inputNormalizado, claveRaw) {
         const claveInterpolada = this.interpolarTexto(claveRaw);
         const claveNorm = this.normalizarTexto(claveInterpolada);
-        if (!claveNorm) return false;
-
-        const tokensClave = claveNorm.split(" ").filter(
-            w => w.length > 2 && !["una", "uno", "unos", "unas", "los", "las", "del", "con", "por"].includes(w)
-        );
+        if (!claveNorm) return null;
 
         const regexCompleta = new RegExp(`(^|\\s)${claveNorm}(\\s|$)`);
-        if (regexCompleta.test(inputNormalizado)) return true;
-
-        if (claveRaw.includes("{") && tokensClave.length > 0) {
-            return tokensClave.some(token => {
-                const regexToken = new RegExp(`(^|\\s)${token}(\\s|$)`);
-                return regexToken.test(inputNormalizado);
-            });
+        if (regexCompleta.test(inputNormalizado)) {
+            const pos = inputNormalizado.indexOf(claveNorm);
+            return { largo: claveNorm.length, pos: pos < 0 ? 9999 : pos };
         }
 
-        return false;
+        if (claveRaw.includes("{")) {
+            const tokensClave = claveNorm.split(" ").filter(
+                w => w.length > 2 && !["una", "uno", "unos", "unas", "los", "las", "del", "con", "por"].includes(w)
+            );
+            let mejor = null;
+            for (const token of tokensClave) {
+                const regexToken = new RegExp(`(^|\\s)${token}(\\s|$)`);
+                if (regexToken.test(inputNormalizado)) {
+                    const pos = inputNormalizado.indexOf(token);
+                    const cand = { largo: token.length, pos: pos < 0 ? 9999 : pos };
+                    if (!mejor || cand.largo > mejor.largo || (cand.largo === mejor.largo && cand.pos < mejor.pos)) {
+                        mejor = cand;
+                    }
+                }
+            }
+            return mejor;
+        }
+
+        return null;
+    }
+
+    coincidePalabra(inputNormalizado, claveRaw) {
+        return this.puntajeCoincidencia(inputNormalizado, claveRaw) !== null;
+    }
+
+    /**
+     * En las escenas que guardan una variable (nombre, objeto) el motor antes
+     * aceptaba cualquier frase entera y la guardaba tal cual: el jugador
+     * terminaba llamándose 'Salve, La espada oxidada'. Ahora se rechaza lo que
+     * no entra en el campo y se vuelve a pedir sin avanzar.
+     */
+    validarVariable(rawInput, escena) {
+        const palabras = rawInput.split(/\s+/).filter(Boolean);
+        const maximo = Number.isFinite(escena.maxPalabras) ? escena.maxPalabras : 4;
+        if (palabras.length > maximo) {
+            return escena.rechazo || "Eso no lo podés cargar. Escribí solo la palabra o el nombre corto.";
+        }
+        return null;
     }
 
     agregarMensajeInstantaneo(texto, clase = "msg-narrator") {
@@ -217,6 +253,12 @@ class AventuraEngine {
             this.elInput.placeholder = escena.placeholder || "Escribí tu acción...";
         }
 
+        if (this.elHint) {
+            const pista = escena.hint || "";
+            this.elHint.textContent = pista;
+            this.elHint.classList.toggle("hidden", !pista);
+        }
+
         this.renderOpciones(escena);
         this.elInput.value = "";
         this.elInput.focus();
@@ -249,6 +291,13 @@ class AventuraEngine {
         }
 
         if (escena.tipo === "variable") {
+            const problema = this.validarVariable(rawInput, escena);
+            if (problema) {
+                if (this.fx) this.fx.reproducirSonido("error");
+                this.agregarMensajeInstantaneo(problema, "msg-system");
+                this.elInput.focus();
+                return;
+            }
             this.variables[escena.guardarEn] = rawInput;
             if (this.fx) this.fx.reproducirSonido("avanzar");
             this.cargarEscena(escena.siguiente);
@@ -256,25 +305,35 @@ class AventuraEngine {
         }
 
         if (escena.tipo === "decision") {
+            // Gana la coincidencia MÁS LARGA, no la primera opción de la lista:
+            // 'me escondo y no ataco' tiene que ir por esconderme (8 letras),
+            // no por atacar (5) solo porque atacar está escrita primero.
+            let eleccion = null;
             for (const opcion of escena.opciones) {
-                const coincide = opcion.claves.some(clave =>
-                    this.coincidePalabra(inputNormalizado, clave)
-                );
-                if (coincide) {
-                    // Efectos opcionales propios de la decisión elegida
-                    if (this.fx) {
-                        if (opcion.efectoVisual) this.fx.dispararEfectoVisual(opcion.efectoVisual);
-                        if (opcion.efectoSonido) this.fx.reproducirSonido(opcion.efectoSonido);
-                        else if (!opcion.siguiente) this.fx.reproducirSonido("avanzar");
+                for (const clave of opcion.claves) {
+                    const p = this.puntajeCoincidencia(inputNormalizado, clave);
+                    if (!p) continue;
+                    if (!eleccion || p.largo > eleccion.p.largo ||
+                        (p.largo === eleccion.p.largo && p.pos < eleccion.p.pos)) {
+                        eleccion = { opcion, p };
                     }
-                    if (opcion.mensaje) {
-                        this.agregarMensajeInstantaneo(opcion.mensaje, "msg-system");
-                    }
-                    if (opcion.siguiente) {
-                        this.cargarEscena(opcion.siguiente);
-                    }
-                    return;
                 }
+            }
+            if (eleccion) {
+                const opcion = eleccion.opcion;
+                // Efectos opcionales propios de la decisión elegida
+                if (this.fx) {
+                    if (opcion.efectoVisual) this.fx.dispararEfectoVisual(opcion.efectoVisual);
+                    if (opcion.efectoSonido) this.fx.reproducirSonido(opcion.efectoSonido);
+                    else if (!opcion.siguiente) this.fx.reproducirSonido("avanzar");
+                }
+                if (opcion.mensaje) {
+                    this.agregarMensajeInstantaneo(opcion.mensaje, "msg-system");
+                }
+                if (opcion.siguiente) {
+                    this.cargarEscena(opcion.siguiente);
+                }
+                return;
             }
             if (this.fx) this.fx.reproducirSonido("error");
             this.agregarMensajeInstantaneo(escena.fallback || "No entendí esa acción. Probá con otras palabras.", "msg-system");
