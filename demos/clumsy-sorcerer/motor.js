@@ -131,8 +131,15 @@ class AventuraEngine {
      * terminaba llamándose 'Salve, La espada oxidada'. Ahora se rechaza lo que
      * no entra en el campo y se vuelve a pedir sin avanzar.
      */
+    limpiarVariable(rawInput) {
+        return rawInput
+            .replace(/^[¡¿\s]+/, "")
+            .replace(/[.,;:!?\s]+$/, "")
+            .trim();
+    }
+
     validarVariable(rawInput, escena) {
-        const palabras = rawInput.split(/\s+/).filter(Boolean);
+        const palabras = this.limpiarVariable(rawInput).split(/\s+/).filter(Boolean);
         const maximo = Number.isFinite(escena.maxPalabras) ? escena.maxPalabras : 4;
         if (palabras.length > maximo) {
             return escena.rechazo || "Eso no lo podés cargar. Escribí solo la palabra o el nombre corto.";
@@ -298,7 +305,7 @@ class AventuraEngine {
                 this.elInput.focus();
                 return;
             }
-            this.variables[escena.guardarEn] = rawInput;
+            this.variables[escena.guardarEn] = this.limpiarVariable(rawInput);
             if (this.fx) this.fx.reproducirSonido("avanzar");
             this.cargarEscena(escena.siguiente);
             return;
