@@ -39,6 +39,9 @@ const HISTORIA_ACTUAL = {
             ],
             tipo: "variable",
             guardarEn: "nombre",
+            maxPalabras: 3,
+            hint: "Ej: Benson",
+            rechazo: "Eso no lo puedo cargar como nombre. Escribí solo el nombre (ej: Benson).",
             placeholder: "Escribí el nombre de tu personaje...",
             siguiente: "equipamiento"
         },
@@ -56,6 +59,9 @@ const HISTORIA_ACTUAL = {
             ],
             tipo: "variable",
             guardarEn: "arma",
+            maxPalabras: 4,
+            hint: "Ej: espada oxidada",
+            rechazo: "Eso no lo podés cargar: es una frase entera. Escribí solo el objeto (ej: espada oxidada).",
             placeholder: "Escribí qué objeto agarrás (ej: espada, anteojos, sartén)...",
             siguiente: "puente"
         },
