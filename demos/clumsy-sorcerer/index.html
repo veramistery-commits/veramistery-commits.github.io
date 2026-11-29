@@ -22,7 +22,12 @@
         #afterword a { color: var(--text-user); text-decoration: none; border-bottom: 1px dotted currentColor; }
         #afterword .aw-links { display: flex; flex-wrap: wrap; gap: .4em 1.4em; margin-bottom: .7em; }
         #afterword .aw-credit { color: var(--text-system); opacity: .85; margin: 0; font-size: .85em; }
-        @media (max-width: 620px) { #afterword { margin: 14px 10px 30px; } }
+        #input-hint {
+            max-width: 900px; margin: 6px auto 0; padding: 0 6px;
+            color: var(--text-system); font-size: .78em; letter-spacing: .03em;
+        }
+        #input-hint.hidden { display: none; }
+        @media (max-width: 620px) { #afterword { margin: 14px 10px 30px; } #input-hint { margin: 5px 12px 0; } }
     </style>
 </head>
 <body class="tema-medieval">
@@ -62,6 +67,7 @@
             />
             <button id="send-btn" type="button">ENVIAR</button>
         </footer>
+        <p id="input-hint" class="hidden"></p>
     </div>
 
     <aside id="afterword" aria-label="Sobre esta pieza y encargos">
