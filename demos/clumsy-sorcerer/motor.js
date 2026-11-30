@@ -242,6 +242,13 @@ class AventuraEngine {
             if (escena.efectoSonido) this.fx.reproducirSonido(escena.efectoSonido);
         }
 
+        // El prompt del campo se actualiza ANTES de narrar: si la escena es el
+        // final, el jugador ve "reiniciar" durante los ~10s de narración y no
+        // una invitación a una jugada que ya no existe (nit de Benson, 30/11).
+        this.elInput.placeholder = escena.tipo === "final"
+            ? "Escribí 'reiniciar' para jugar de nuevo..."
+            : (escena.placeholder || "Escribí tu acción...");
+
         // 2. Escribir párrafos con efecto máquina de escribir
         this.escribiendo = true;
         this.skipTyping = false;
@@ -257,10 +264,7 @@ class AventuraEngine {
         this.skipTyping = false;
 
         if (escena.tipo === "final") {
-            this.elInput.placeholder = "Escribí 'reiniciar' para jugar de nuevo...";
             this.agregarMensajeInstantaneo("Escribí 'reiniciar' si querés volver a empezar con otras decisiones.", "msg-system");
-        } else {
-            this.elInput.placeholder = escena.placeholder || "Escribí tu acción...";
         }
 
         if (this.elHint) {
