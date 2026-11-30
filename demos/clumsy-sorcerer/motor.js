@@ -25,6 +25,9 @@ class AventuraEngine {
 
         this.escribiendo = false;
         this.skipTyping = false;
+        // Si mandan el mensaje mientras la escena todavía se está escribiendo,
+        // se guarda acá y se procesa cuando termina, en vez de perderlo.
+        this.inputStash = "";
 
         this.init();
     }
@@ -267,13 +270,25 @@ class AventuraEngine {
         }
 
         this.renderOpciones(escena);
+
+        // Lo que el jugador escribió mientras se narraba la escena no se tira:
+        // se devuelve al campo y se procesa ahora que la escena está completa.
+        const pendiente = this.inputStash;
+        this.inputStash = "";
         this.elInput.value = "";
         this.elInput.focus();
+        if (pendiente.trim()) {
+            this.elInput.value = pendiente;
+            this.procesarEntrada();
+        }
     }
 
     procesarEntrada() {
-        // Si todavía se está tipeando la escena, Enter completa el texto inmediatamente
+        // Si todavía se está tipeando la escena, el envío completa la narración
+        // y la respuesta queda guardada para procesarse al terminar.
         if (this.escribiendo) {
+            const escrito = this.elInput.value;
+            if (escrito.trim()) this.inputStash = escrito;
             this.skipTyping = true;
             return;
         }
