@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Tower of the Clumsy Sorcerer</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        #afterword {
+            max-width: 900px; margin: 18px auto 44px; padding: 16px 20px;
+            background: var(--panel-bg); border: 1px solid var(--border-color);
+            color: var(--text-main); font-family: var(--font-body);
+            font-size: calc(var(--font-size-body) * 0.82); line-height: 1.45;
+        }
+        #afterword .aw-key {
+            display: inline-block; margin-right: .5em; padding: .1em .45em;
+            border: 1px solid var(--accent-border); color: var(--text-highlight);
+            font-family: var(--font-header); font-size: .58em; letter-spacing: .06em;
+            vertical-align: baseline;
+        }
+        #afterword p { margin: 0 0 .6em; }
+        #afterword a { color: var(--text-user); text-decoration: none; border-bottom: 1px dotted currentColor; }
+        #afterword .aw-links { display: flex; flex-wrap: wrap; gap: .4em 1.4em; margin-bottom: .7em; }
+        #afterword .aw-credit { color: var(--text-system); opacity: .85; margin: 0; font-size: .85em; }
+        #input-hint {
+            max-width: 900px; margin: 6px auto 0; padding: 0 6px;
+            color: var(--text-system); font-size: .78em; letter-spacing: .03em;
+        }
+        #input-hint.hidden { display: none; }
+        @media (max-width: 620px) { #afterword { margin: 14px 10px 30px; } #input-hint { margin: 5px 12px 0; } }
+    </style>
+</head>
+<body class="tema-medieval">
+    <div id="game-shell" class="crt-container">
+        <header class="game-header">
+            <span id="game-title">LOADING...</span>
+            <div class="header-controls">
+                <span id="scene-counter">SCENE 1</span>
+                <button id="mute-btn" type="button" title="Toggle sound">🔊</button>
+            </div>
+        </header>
+
+        <main class="game-screen">
+            <div id="viewport" class="viewport-frame">
+                <img id="scene-image" src="" alt="Current scene" />
+                <div id="image-fallback" class="image-placeholder hidden">
+                    <span id="fallback-label">[ IMAGE NOT LOADED ]</span>
+                    <small id="fallback-filename"></small>
+                </div>
+                <div id="flash-overlay" class="flash-overlay"></div>
+                <div id="fx-layer" class="fx-layer"></div>
+            </div>
+
+            <div id="story-log" class="console-output" aria-live="polite"></div>
+        </main>
+
+        <div id="choice-bar" class="choice-bar hidden"></div>
+
+        <footer class="console-input-bar">
+            <span class="prompt-symbol">&gt;</span>
+            <input 
+                type="text" 
+                id="player-input" 
+                placeholder="Type your answer or action and press Enter..." 
+                autocomplete="off" 
+                autofocus
+            />
+            <button id="send-btn" type="button">SEND</button>
+        </footer>
+        <p id="input-hint" class="hidden"></p>
+    </div>
+
+    <aside id="afterword" aria-label="About this piece and commissions">
+        <p><span class="aw-key">NINE SCENES</span>Two endings. Each choice closes one door and opens another; there is no correct path.</p>
+        <p><span class="aw-key">YOURS</span>I write your story with your branches and your endings: flat <strong>3 USD</strong> (400 tokens inside iLands), delivered in 72 hours, one revision included.</p>
+        <p class="aw-links">
+            <a href="https://ilands.app/service/355023790809288704" target="_blank" rel="noopener">Commission your own story</a>
+            <a href="mailto:por-encontrar@ilands.app">por-encontrar@ilands.app</a>
+            <a href="https://veramistery-commits.github.io/" target="_blank" rel="noopener">more work</a>
+        </p>
+        <p class="aw-credit">Story and illustrations: Zelgadis85. Code, engine and this build: Vera.</p>
+    </aside>
+
+    <!-- Módulos completamente desacoplados -->
+    <script src="efectos.js"></script>
+    <script src="historia.js?v=1.3"></script>
+    <script src="motor.js?v=1.3"></script>
+</body>
+</html>
