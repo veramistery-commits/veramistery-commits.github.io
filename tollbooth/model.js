@@ -133,6 +133,7 @@
   var ENDINGS = [
     {
       id: 'cleared',
+      prose: { paid: ['lie'] },
       title: 'The Receipt Cleared',
       requires: [{ flag: 'shore', is: ['settled'] }],
       claims: ['paid=lie', 'receipt=read', 'shore=settled'],
@@ -145,6 +146,7 @@
     },
     {
       id: 'kept',
+      prose: { paid: ['truth', 'silence'] },
       title: 'The Name Kept',
       requires: [{ flag: 'shore', is: ['waited'] }, { flag: 'name', is: ['known'] }],
       claims: ['name=known', 'shore=waited'],
@@ -152,11 +154,12 @@
         'You wait on the bank until the fog thins enough to see the far shore.',
         'At first light the tollkeeper comes out with two cups and sits down next to you, and neither of you says anything worth writing down. You learn what she does at the end of a night. You learn that a toll that has been paid twice still only needs paying once.',
         'The city goes on being loud without you for an hour. Then you walk in, late, with a name in your mouth and someone who will notice if you come back.',
-        'The crossing cost a sentence. Staying cost the morning.'
+        'The crossing cost whatever you had. Staying cost the morning.'
       ]
     },
     {
       id: 'door',
+      prose: { paid: ['truth'] },
       title: 'The Door With Your Name',
       requires: [{ flag: 'shore', is: ['entered'] }, { flag: 'name', is: ['known'] }, { flag: 'paid', is: ['truth'] }],
       claims: ['paid=truth', 'name=known', 'shore=entered'],
@@ -169,6 +172,7 @@
     },
     {
       id: 'two',
+      prose: { paid: ['silence'] },
       title: 'Two Silences',
       requires: [{ flag: 'shore', is: ['entered'] }, { flag: 'name', is: ['known'] }, { flag: 'paid', is: ['silence'] }],
       claims: ['paid=silence', 'name=known', 'shore=entered'],
@@ -181,6 +185,7 @@
     },
     {
       id: 'other',
+      prose: { paid: ['truth'] },
       title: 'The Other Side',
       requires: [{ flag: 'shore', is: ['entered'] }, { flag: 'paid', is: ['truth'] }, { flag: 'name', not: 'known' }],
       claims: ['paid=truth', 'shore=entered'],
@@ -192,6 +197,7 @@
     },
     {
       id: 'debt',
+      prose: { paid: ['lie'] },
       title: 'The Collected Debt',
       requires: [{ flag: 'shore', is: ['entered'] }, { flag: 'paid', is: ['lie'] }],
       claims: ['paid=lie', 'shore=entered'],
@@ -204,6 +210,7 @@
     },
     {
       id: 'still',
+      prose: { paid: ['silence'] },
       title: 'The Still Crossing',
       requires: [{ flag: 'shore', is: ['entered'] }, { flag: 'paid', is: ['silence'] }, { flag: 'name', not: 'known' }],
       claims: ['paid=silence', 'shore=entered'],
