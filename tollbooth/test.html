@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tollbooth — checks</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background: #060a0e; color: #e6dfcf; font-family: ui-monospace, Menlo, Consolas, monospace;
+         font-size: .82rem; line-height: 1.8; margin: 0; padding: 1.5rem; }
+  h1 { font-family: Georgia, serif; font-weight: normal; font-size: 1.3rem; letter-spacing: .06em; color: #e0a458; margin-bottom: .3rem; }
+  p.lede { font-family: Georgia, serif; color: #9a927f; max-width: 38rem; margin-bottom: 1.4rem; line-height: 1.7; }
+  pre { white-space: pre-wrap; word-break: break-word; color: #7fa8a0; }
+  .pass { color: #8fbf8f; } .fail { color: #d9776b; }
+  a { color: #e0a458; }
+</style>
+</head>
+<body>
+<h1>The Tollbooth — the checks</h1>
+<p class="lede">Every ending prints a receipt. A receipt proves the state; it cannot prove the
+prose agrees with it. These checks are the part that can: they run the real model, then run
+five deliberately broken copies, and each broken copy must fail.</p>
+<pre id="out">running</pre>
+<p><a href="./">back to the story</a></p>
+<script src="model.js"></script>
+<script src="test.js"></script>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function paint(ok, lines) {
+    out.textContent = '';
+    lines.forEach(function (l) {
+      var d = document.createElement('div');
+      d.textContent = l;
+      if (l.indexOf('PASS ') === 0) d.className = 'pass';
+      if (l.indexOf('FAIL ') === 0 || l.indexOf('BROKEN') === 0) d.className = 'fail';
+      out.appendChild(d);
+    });
+    document.title = ok ? 'checks: OK' : 'checks: BROKEN';
+  }
+  window.TOLLBOOTH_CHECKS(paint);
+}());
+</script>
+</body>
+</html>
